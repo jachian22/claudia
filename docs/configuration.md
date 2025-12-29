@@ -202,15 +202,27 @@ Controls the embedded agent runtime (model/thinking/verbose/timeouts).
 (omit to show the full catalog).
 `modelAliases` adds short names for `/model` (alias -> provider/model).
 
+**Default Model**: `openrouter/moonshotai/kimi-k2-thinking` (262k context, ~97% cheaper than Claude)
+
+**OpenRouter Setup**: To use the default model, set your OpenRouter API key:
+```bash
+export OPENROUTER_API_KEY="sk-or-v1-..."
+```
+See [OpenRouter Setup Guide](./openrouter-setup.md) for detailed instructions.
+
+**To use Claude instead**, explicitly set the model in your config:
+
 ```json5
 {
   agent: {
-    model: "anthropic/claude-opus-4-5",
+    model: "anthropic/claude-opus-4-5",  // Override to use Claude
     allowedModels: [
+      "openrouter/moonshotai/kimi-k2-thinking",
       "anthropic/claude-opus-4-5",
       "anthropic/claude-sonnet-4-1"
     ],
     modelAliases: {
+      Kimi: "openrouter/moonshotai/kimi-k2-thinking",
       Opus: "anthropic/claude-opus-4-5",
       Sonnet: "anthropic/claude-sonnet-4-1"
     },
@@ -228,13 +240,13 @@ Controls the embedded agent runtime (model/thinking/verbose/timeouts).
       timeoutSec: 1800,
       cleanupMs: 1800000
     },
-    contextTokens: 200000
+    contextTokens: 262144  // Kimi K2 context window
   }
 }
 ```
 
-`agent.model` should be set as `provider/model` (e.g. `anthropic/claude-opus-4-5`).
-If `modelAliases` is configured, you may also use the alias key (e.g. `Opus`).
+`agent.model` should be set as `provider/model` (e.g. `openrouter/moonshotai/kimi-k2-thinking`).
+If `modelAliases` is configured, you may also use the alias key (e.g. `Kimi`).
 If you omit the provider, CLAWDIS currently assumes `anthropic` as a temporary
 deprecation fallback.
 
