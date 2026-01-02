@@ -124,17 +124,26 @@ cat > "$APP_ROOT/Contents/Info.plist" <<PLIST
 PLIST
 
 echo "🚚 Copying binary"
-cp "$BIN" "$APP_ROOT/Contents/MacOS/Clawdis"
+# Use ditto instead of cp to avoid copying resource forks and extended attributes
+/usr/bin/ditto --norsrc --noextattr "$BIN" "$APP_ROOT/Contents/MacOS/Clawdis"
 chmod +x "$APP_ROOT/Contents/MacOS/Clawdis"
 # SwiftPM outputs ad-hoc signed binaries; strip the signature before install_name_tool to avoid warnings.
 /usr/bin/codesign --remove-signature "$APP_ROOT/Contents/MacOS/Clawdis" 2>/dev/null || true
+# Clean any attributes added by codesign
+xattr -c "$APP_ROOT/Contents/MacOS/Clawdis" 2>/dev/null || true
 
-SPARKLE_FRAMEWORK="$BUILD_PATH/$BUILD_CONFIG/Sparkle.framework"
-if [ -d "$SPARKLE_FRAMEWORK" ]; then
-  echo "✨ Embedding Sparkle.framework"
-  cp -R "$SPARKLE_FRAMEWORK" "$APP_ROOT/Contents/Frameworks/"
-  chmod -R a+rX "$APP_ROOT/Contents/Frameworks/Sparkle.framework"
-  install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP_ROOT/Contents/MacOS/Clawdis"
+if [[ "${SKIP_SPARKLE:-0}" != "1" ]]; then
+  SPARKLE_FRAMEWORK="$BUILD_PATH/$BUILD_CONFIG/Sparkle.framework"
+  if [ -d "$SPARKLE_FRAMEWORK" ]; then
+    echo "✨ Embedding Sparkle.framework"
+    cp -R "$SPARKLE_FRAMEWORK" "$APP_ROOT/Contents/Frameworks/"
+    # Clean extended attributes that prevent codesigning
+    find "$APP_ROOT/Contents/Frameworks/Sparkle.framework" -type f -exec xattr -c {} \; 2>/dev/null || true
+    chmod -R a+rX "$APP_ROOT/Contents/Frameworks/Sparkle.framework"
+    install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP_ROOT/Contents/MacOS/Clawdis"
+  fi
+else
+  echo "✨ Skipping Sparkle.framework (SKIP_SPARKLE=1)"
 fi
 
 echo "🖼  Copying app icon"

@@ -83,7 +83,12 @@ case "$TIMESTAMP_MODE" in
     ;;
 esac
 
-options_args=("--options" "runtime")
+# Skip hardened runtime for ad-hoc signing (it's too strict about extended attributes)
+if [[ "$IDENTITY" == "-" ]]; then
+  options_args=()
+else
+  options_args=("--options" "runtime")
+fi
 timestamp_args=("$timestamp_arg")
 
 cat > "$ENT_TMP_BASE" <<'PLIST'
@@ -157,17 +162,28 @@ xattr -cr "$APP_BUNDLE" 2>/dev/null || true
 sign_item() {
   local target="$1"
   local entitlements="$2"
-  codesign --force "${options_args[@]}" "${timestamp_args[@]}" --entitlements "$entitlements" --sign "$IDENTITY" "$target"
+  if [ ${#options_args[@]} -gt 0 ]; then
+    codesign --force "${options_args[@]}" "${timestamp_args[@]}" --entitlements "$entitlements" --sign "$IDENTITY" "$target"
+  else
+    codesign --force "${timestamp_args[@]}" --entitlements "$entitlements" --sign "$IDENTITY" "$target"
+  fi
 }
 
 sign_plain_item() {
   local target="$1"
-  codesign --force "${options_args[@]}" "${timestamp_args[@]}" --sign "$IDENTITY" "$target"
+  if [ ${#options_args[@]} -gt 0 ]; then
+    codesign --force "${options_args[@]}" "${timestamp_args[@]}" --sign "$IDENTITY" "$target"
+  else
+    codesign --force "${timestamp_args[@]}" --sign "$IDENTITY" "$target"
+  fi
 }
 
 # Sign main binary
 if [ -f "$APP_BUNDLE/Contents/MacOS/Clawdis" ]; then
-  echo "Signing main binary"; sign_item "$APP_BUNDLE/Contents/MacOS/Clawdis" "$APP_ENTITLEMENTS"
+  echo "Signing main binary"
+  # Clean extended attributes one more time right before signing
+  xattr -c "$APP_BUNDLE/Contents/MacOS/Clawdis" 2>/dev/null || true
+  sign_item "$APP_BUNDLE/Contents/MacOS/Clawdis" "$APP_ENTITLEMENTS"
 fi
 
 # Sign bundled gateway payload (native addons, libvips dylibs)
@@ -184,6 +200,8 @@ fi
 SPARKLE="$APP_BUNDLE/Contents/Frameworks/Sparkle.framework"
 if [ -d "$SPARKLE" ]; then
   echo "Signing Sparkle framework and helpers"
+  # Clean extended attributes from all Sparkle files before signing
+  find "$SPARKLE" -type f -exec xattr -c {} \; 2>/dev/null || true
   sign_plain_item "$SPARKLE/Versions/B/Sparkle"
   sign_plain_item "$SPARKLE/Versions/B/Autoupdate"
   sign_plain_item "$SPARKLE/Versions/B/Updater.app/Contents/MacOS/Updater"
@@ -204,6 +222,8 @@ if [ -d "$APP_BUNDLE/Contents/Frameworks" ]; then
 fi
 
 # Finally sign the bundle
+# Clean extended attributes one last time before signing the bundle itself
+xattr -cr "$APP_BUNDLE" 2>/dev/null || true
 sign_item "$APP_BUNDLE" "$APP_ENTITLEMENTS"
 
 rm -f "$ENT_TMP_BASE" "$ENT_TMP_APP_BASE" "$ENT_TMP_APP" "$ENT_TMP_BUN"

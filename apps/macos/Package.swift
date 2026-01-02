@@ -15,7 +15,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/orchetect/MenuBarExtraAccess", exact: "1.2.2"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", from: "0.1.0"),
-        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.8.1"),
+        // .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.8.1"),  // Disabled for local dev
         .package(path: "../shared/ClawdisKit"),
         .package(path: "../../Swabble"),
         .package(path: "../../Peekaboo/Core/PeekabooCore"),
@@ -45,7 +45,7 @@ let package = Package(
                 .product(name: "SwabbleKit", package: "swabble"),
                 .product(name: "MenuBarExtraAccess", package: "MenuBarExtraAccess"),
                 .product(name: "Subprocess", package: "swift-subprocess"),
-                .product(name: "Sparkle", package: "Sparkle"),
+                // .product(name: "Sparkle", package: "Sparkle"),  // Disabled for local dev
                 .product(name: "PeekabooBridge", package: "PeekabooCore"),
                 .product(name: "PeekabooAutomationKit", package: "PeekabooAutomationKit"),
             ],

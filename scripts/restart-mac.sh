@@ -119,7 +119,7 @@ run_step "clean build cache" bash -lc "cd '${ROOT_DIR}/apps/macos' && rm -rf .bu
 run_step "swift build" bash -lc "cd '${ROOT_DIR}/apps/macos' && swift build -q --product Clawdis"
 
 # 3) Package app (default to bundling the embedded gateway + CLI).
-run_step "package app" bash -lc "cd '${ROOT_DIR}' && SKIP_TSC=${SKIP_TSC:-1} SKIP_GATEWAY_PACKAGE=${SKIP_GATEWAY_PACKAGE:-0} '${ROOT_DIR}/scripts/package-mac-app.sh'"
+run_step "package app" bash -lc "cd '${ROOT_DIR}' && SKIP_TSC=${SKIP_TSC:-1} SKIP_GATEWAY_PACKAGE=${SKIP_GATEWAY_PACKAGE:-0} SKIP_SPARKLE=${SKIP_SPARKLE:-0} '${ROOT_DIR}/scripts/package-mac-app.sh'"
 
 choose_app_bundle() {
   if [[ -n "${APP_BUNDLE}" && -d "${APP_BUNDLE}" ]]; then
@@ -133,7 +133,7 @@ choose_app_bundle() {
 
   if [[ -d "${ROOT_DIR}/dist/Clawdis.app" ]]; then
     APP_BUNDLE="${ROOT_DIR}/dist/Clawdis.app"
-    if [[ ! -d "${APP_BUNDLE}/Contents/Frameworks/Sparkle.framework" ]]; then
+    if [[ "${SKIP_SPARKLE:-0}" != "1" && ! -d "${APP_BUNDLE}/Contents/Frameworks/Sparkle.framework" ]]; then
       fail "dist/Clawdis.app missing Sparkle after packaging"
     fi
     return 0
